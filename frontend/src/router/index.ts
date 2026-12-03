@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useUserStore } from '../stores/user';
 
+import { enrollment, homePage } from '../access';
+
 const routes = [
   {
     path: '/login',
@@ -28,7 +30,7 @@ const routes = [
   },
   {
     path: '/',
-    redirect: '/chat',
+    redirect: homePage,
   },
 ];
 
@@ -39,11 +41,15 @@ const router = createRouter({
 
 // 全局路由守卫
 router.beforeEach(async (to, _from, next) => {
+  if ((enrollment && to.path === '/chat') || (!enrollment && to.path === '/register')) {
+    next(homePage);
+    return;
+  }
   const userStore = useUserStore();
 
   // 已登录用户访问登录/注册页，自动跳转到聊天页
   if (!to.meta.requiresAuth && userStore.isLogin) {
-    next('/chat');
+    next(homePage);
     return;
   }
 

@@ -7,8 +7,8 @@ export const getCertStatus = () => {
 };
 
 // 下载客户端证书
-export const downloadClientCert = async () => {
-  const res = await request.get('/api/cert/download/client', {
+export const downloadClientCert = async (password: string) => {
+  const res = await request.post('/api/cert/download/client', { password }, {
     responseType: 'blob',
   });
   downloadBlob(res as unknown as Blob, 'client_certificate.p12');

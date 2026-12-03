@@ -2,7 +2,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
 def to_camel(value: str) -> str:
@@ -19,6 +19,7 @@ class ApiModel(BaseModel):
 
 
 class RegisterRequest(ApiModel):
+    export_password: Optional[SecretStr] = Field(default=None, min_length=8, max_length=128)
     username: str = Field(min_length=3, max_length=20)
     password: str = Field(min_length=8, max_length=128)
     display_name: Optional[str] = Field(default=None, max_length=80)

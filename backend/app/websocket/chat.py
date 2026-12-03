@@ -1,3 +1,4 @@
+import asyncio
 import json
 from datetime import datetime, timezone
 from typing import Optional
@@ -7,8 +8,9 @@ import jwt
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
+from app.dependencies import certificate_matches
 from app.database import get_db
-from app.models import Message, User, utc_now
+from app.models import Message, User, UserCertificate, utc_now
 from app.security import COOKIE_NAME, decode_access_token
 from app.websocket.connections import connection_manager
 
@@ -43,14 +45,35 @@ async def chat_socket(websocket: WebSocket, db: Session = Depends(get_db)):
         await websocket.close(code=4401)
         return
 
-    if db.get(User, user_id) is None:
+    serial = websocket.headers.get("x-chat-client-serial")
+    bind = db.get_bind()
+
+    def authorized():
+        try:
+            decode_access_token(token)
+        except (jwt.InvalidTokenError, ValueError):
+            return False
+        with Session(bind) as current:
+            user = current.get(User, user_id)
+            if user is None or not certificate_matches(user, serial):
+                return False
+            if serial is None:
+                return user.certificate_serial_number is None and not current.query(UserCertificate.id).filter_by(user_id=user_id).first()
+            cert = current.query(UserCertificate).filter_by(user_id=user_id, serial_number=user.certificate_serial_number).first()
+            return bool(cert and cert.status == "valid" and cert.not_after.replace(tzinfo=timezone.utc) > utc_now())
+
+    if not authorized():
         await websocket.close(code=4401)
         return
-
-    await connection_manager.connect(user_id, websocket)
+    await connection_manager.connect(user_id, websocket, authorized)
     try:
-        while True:
-            raw = await websocket.receive_text()
+        while authorized():
+            try:
+                raw = await asyncio.wait_for(websocket.receive_text(), timeout=5)
+            except asyncio.TimeoutError:
+                continue
+            if not authorized():
+                break
             request_id = None
             try:
                 event = json.loads(raw)
@@ -118,6 +141,7 @@ async def chat_socket(websocket: WebSocket, db: Session = Depends(get_db)):
                     },
                 },
             )
+        await websocket.close(code=4401)
     except WebSocketDisconnect:
         pass
     finally:

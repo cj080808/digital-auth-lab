@@ -37,6 +37,15 @@ def test_private_history_is_scoped_to_authenticated_participants(client):
     assert history.json()["data"]["items"][0]["senderId"] == bob
 
 
+def test_contacts_after_login(client):
+    assert client.get("/api/users").status_code == 401
+    register_and_login(client, "alice")
+    assert client.get("/api/users").json()["data"] == []
+    register_and_login(client, "bob")
+    contacts = client.get("/api/users").json()["data"]
+    assert [(user["username"], user["online"]) for user in contacts] == [("alice", False)]
+
+
 def test_private_history_requires_authentication(client):
     response = client.get("/api/messages/private/1")
     assert response.status_code == 401

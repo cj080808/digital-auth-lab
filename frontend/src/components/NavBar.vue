@@ -4,7 +4,7 @@
       <span class="logo">🔒 安全聊天系统</span>
     </div>
     <div class="nav-right">
-      <el-button type="text" @click="$router.push('/chat')">聊天</el-button>
+      <el-button v-if="!enrollment" type="text" @click="$router.push('/chat')">聊天</el-button>
       <el-button type="text" @click="$router.push('/certificate')">证书管理</el-button>
       <span class="username">{{ userStore.userInfo?.displayName }}</span>
       <el-button size="small" @click="handleLogout">退出登录</el-button>
@@ -17,6 +17,7 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '../stores/user';
 
+import { enrollment } from '../access';
 const router = useRouter();
 const userStore = useUserStore();
 

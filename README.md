@@ -1,8 +1,50 @@
-```markdown
 # secure-chat 安全聊天系统
 安全聊天系统前后端统一规范 v1.0
 
 > 本文档为项目 README + 接口约定文档，所有成员开发、联调、提交代码都以此为准。
+
+## PKI 实验入口与验收
+
+同一 Wi-Fi 下，8444 使用 HTTPS 注册并领取证书，8443 使用双向 TLS 登录和聊天。先在设备上核对并信任项目 CA，注册时下载个人 .p12，导入后选择该证书登录聊天。聊天入口以证书序列号绑定账号；换证需要当前证书，挂失与恢复由服务器管理员核验身份后办理。消息由 TLS 提供传输加密和完整性保护，服务器保存正文。
+
+[启动、证书管理与验收命令](backend/README.md) · [真实 TLS/WSS 双客户端测试](backend/tests/test_tls_integration.py)
+
+## Windows 快速启动
+
+以下命令适用于本机已有的 `backend\.venv-run` 和前端依赖。每个窗口都从项目根目录打开。已有服务正在运行时，跳过对应步骤。
+
+**窗口 1 · 启动后端**
+
+```powershell
+cd backend
+$env:COOKIE_SECURE = "false"  # 允许本机 HTTP 开发入口使用登录 Cookie
+.\.venv-run\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**窗口 2 · 启动两个 Wi-Fi 入口**
+
+```powershell
+cd backend
+$wifiIp = Read-Host "请输入 ipconfig 中 WLAN 无线网卡的 IPv4 地址"
+.\.venv-run\Scripts\python.exe -m app.start_chat $wifiIp
+```
+
+该命令构建前端，为输入的 IP 签发服务器证书，并启动领证和聊天服务。Wi-Fi 地址变化后，用新 IP 重新运行窗口 2 的命令。
+
+**窗口 3 · 启动本机开发页面并显示全部地址**
+
+```powershell
+cd frontend
+npm run dev
+```
+
+| 终端显示 | 地址格式 | 用途 |
+| --- | --- | --- |
+| Local | `http://127.0.0.1:5173/` | 本机开发与领证 |
+| Wi-Fi 注册领证 | `https://<WLAN-IP>:8444/register` | 同一 Wi-Fi 下注册并下载个人证书 |
+| Wi-Fi 持证聊天 | `https://<WLAN-IP>:8443/chat` | 导入个人证书后登录聊天 |
+
+终端会显示实际 IP。“未监听”表示对应地址或端口当前不可达，请核对窗口 2 的输出。首次使用的设备应先通过可信渠道获取公开根证书 `frontend/public/ca_root.pem`，核对窗口 2 打印的 SHA-256 指纹并信任该证书。
 
 ## 技术栈约定
 - 前端：`Vue 3 + Vite + TypeScript`
@@ -198,7 +240,7 @@ Set-Cookie: accessToken=...; HttpOnly; Secure; SameSite=Lax; Path=/
         "receiverId": 2,
         "content": "你好",
         "createdAt": "2026-11-24T10:30:00+08:00",
-        "signatureStatus": "verified"
+        "signatureStatus": "unverified"
       }
     ],
     "page": 1,
@@ -246,7 +288,7 @@ Set-Cookie: accessToken=...; HttpOnly; Secure; SameSite=Lax; Path=/
     "receiverId": 2,
     "content": "你好，Bob",
     "createdAt": "2026-11-24T10:30:00+08:00",
-    "signatureStatus": "verified"
+    "signatureStatus": "unverified"
   }
 }
 ```
@@ -368,7 +410,3 @@ userCertificates
 
 ## 核心设计思想
 前端只负责页面渲染、组装合法请求；后端是唯一的权限判断中心；TLS 保障传输链路加密；CA 与证书模块用于通信身份认证。
-```
-
-直接全选复制，保存为 `README.md` 即可。
-需要我再给一份独立精简版 `docs/api.md` 吗？

@@ -3,6 +3,17 @@ import type { ChatMessage } from '../types';
 type WsEventType = 'messageAccepted' | 'messageReceived' | 'error' | 'open' | 'close';
 type MessageCallback = (data: any, requestId?: string) => void;
 
+function createRequestId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+
+  // 热点的 HTTP 页面也能使用 getRandomValues 生成 UUID v4。
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
 export class ChatWebSocket {
   private ws: WebSocket | null = null;
   private url: string;
@@ -92,7 +103,7 @@ export class ChatWebSocket {
 
   // 发送私聊消息，返回requestId
   sendPrivateMessage(receiverId: number, content: string): string {
-    const requestId = crypto.randomUUID();
+    const requestId = createRequestId();
     const data = {
       type: 'privateMessage',
       requestId,

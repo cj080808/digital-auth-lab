@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 dist
+/public/chat-entry.json
+/public/ca_root.pem
 dist-ssr
 *.local
 

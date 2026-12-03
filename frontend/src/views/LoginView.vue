@@ -1,7 +1,7 @@
 <template>
   <div class="login-container">
     <el-card class="login-card">
-      <h2 class="title">安全聊天系统</h2>
+      <h2 class="title">{{ enrollment ? '领取证书 · 验证账号' : '安全聊天登录' }}</h2>
       <el-form
         ref="formRef"
         :model="form"
@@ -25,7 +25,7 @@
             登录
           </el-button>
         </el-form-item>
-        <div class="tip">
+        <div v-if="enrollment" class="tip">
           没有账号？<el-link type="primary" @click="$router.push('/register')">去注册</el-link>
         </div>
       </el-form>
@@ -40,6 +40,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
 import { useUserStore } from '../stores/user';
 import { login } from '../api/auth';
 
+import { enrollment, homePage } from '../access';
 const router = useRouter();
 const userStore = useUserStore();
 const formRef = ref<FormInstance>();
@@ -64,7 +65,7 @@ const handleLogin = async () => {
       await login(form.value);
       await userStore.fetchUserInfo();
       ElMessage.success('登录成功');
-      router.push('/chat');
+      router.push(homePage);
     } catch {
       // 错误统一由拦截器提示
     } finally {

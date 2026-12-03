@@ -60,8 +60,8 @@
         <div class="message-area" ref="messageRef">
           <div v-if="!currentUser" class="empty-chat">
             <div class="empty-icon">🔒</div>
-            <p>选择左侧好友，开启端到端加密聊天</p>
-            <p class="sub">所有消息均通过 TLS 双向认证加密传输</p>
+            <p>选择左侧联系人开始聊天</p>
+
           </div>
 
           <div v-else class="message-list">
@@ -82,7 +82,7 @@
                   <div class="msg-content">{{ xss(msg.content) }}</div>
                   <div class="msg-time">
                     {{ formatTime(msg.createdAt) }}
-                    <span v-if="isSelf(msg.senderId)" class="sign"> · 已加密</span>
+
                   </div>
                 </div>
               </div>
@@ -120,7 +120,7 @@
           <div class="send-bar">
             <span class="conn-status">
               <span class="dot online"></span>
-              加密连接已建立
+              私聊
             </span>
             <el-button type="primary" :disabled="!inputText.trim() || !currentUser" @click="handleSend">
               发送
@@ -134,6 +134,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { Search } from '@element-plus/icons-vue';
 import { ElMessageBox, ElMessage } from 'element-plus';
 import xss from 'xss';
@@ -144,6 +145,7 @@ import { chatWs } from '../utils/websocket';
 import type { OnlineUser, ChatMessage } from '../types';
 
 const userStore = useUserStore();
+const router = useRouter();
 const messageRef = ref<HTMLElement>();
 
 const userList = ref<OnlineUser[]>([]);
@@ -308,6 +310,14 @@ const offError = chatWs.on('error', (payload) => {
   ElMessage.error(payload.message || '消息发送失败');
 });
 
+const offClose = chatWs.on('close', (event: CloseEvent) => {
+  if (event.code === 4401) {
+    userStore.$reset();
+    ElMessage.warning('登录或证书已失效，请选择有效证书并重新登录。');
+    router.replace('/login');
+  }
+});
+
 // 页面加载
 onMounted(async () => {
   chatWs.connect();
@@ -325,6 +335,7 @@ onUnmounted(() => {
   offAccepted();
   offReceived();
   offError();
+  offClose();
   chatWs.disconnect();
 });
 </script>

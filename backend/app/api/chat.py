@@ -12,6 +12,20 @@ from app.websocket.connections import connection_manager
 router = APIRouter(tags=["chat"])
 
 
+@router.get("/api/users")
+def list_users(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    online_ids = connection_manager.online_user_ids()
+    users = db.query(User).filter(User.id != current_user.id).order_by(User.username).all()
+    return success([user_summary(user, user.id in online_ids) for user in users])
+
+
+def user_summary(user: User, online: bool) -> dict:
+    return {"id": user.id, "username": user.username, "displayName": user.display_name, "online": online}
+
+
 @router.get("/api/users/online")
 def online_users(
     current_user: User = Depends(get_current_user),
@@ -21,17 +35,7 @@ def online_users(
     if not online_ids:
         return success([])
     users = db.query(User).filter(User.id.in_(online_ids)).order_by(User.username).all()
-    return success(
-        [
-            {
-                "id": user.id,
-                "username": user.username,
-                "displayName": user.display_name,
-                "online": True,
-            }
-            for user in users
-        ]
-    )
+    return success([user_summary(user, True) for user in users])
 
 
 @router.get("/api/messages/private/{user_id}")

@@ -24,7 +24,14 @@ instance.interceptors.response.use(
       return Promise.reject(res.error);
     }
   },
-  (error) => {
+  async (error) => {
+    if (error.response?.data instanceof Blob) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text());
+      } catch {
+        // The server may return a plain-text error.
+      }
+    }
     if (error.response?.status === 401) {
       const userStore = useUserStore();
       userStore.logout();
