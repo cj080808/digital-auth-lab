@@ -82,3 +82,12 @@ class Recovery(Base):
     code_hash: Mapped[Optional[str]]
     issued_serial: Mapped[Optional[str]]
     bundle: Mapped[Optional[bytes]]
+
+
+class PlazaPost(Base):
+    __tablename__ = "plaza_posts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    content: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)

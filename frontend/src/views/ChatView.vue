@@ -1,7 +1,7 @@
 <template>
   <div class="chat-page">
     <NavBar />
-    <div class="chat-container">
+    <div class="chat-container" :class="{ 'show-thread': mobileThread }">
       <!-- 左侧用户列表 -->
       <div class="user-panel">
         <div class="panel-title">
@@ -24,7 +24,7 @@
             :key="user.id"
             class="user-item"
             :class="{ active: currentUserId === user.id }"
-            @click="selectUser(user)"
+            @click="mobileThread = true; selectUser(user)"
           >
             <div class="avatar" :style="{ background: getAvatarColor(user.id) }">
               {{ user.displayName.charAt(0) }}
@@ -37,30 +37,32 @@
               </div>
             </div>
           </div>
-          <div v-if="filteredUserList.length === 0" class="no-user">{{ searchKey ? '没有匹配的好友' : '还没有好友' }}<br/><el-button link type="primary" @click="router.push('/profile')">添加好友</el-button></div>
+          <div v-if="filteredUserList.length === 0" class="no-user">{{ searchKey ? '没有匹配的好友' : '还没有好友' }}<br/><el-button link type="primary" @click="router.push('/profile')">查找好友</el-button><el-button link type="primary" @click="router.push('/plaza')">逛广场</el-button></div>
         </div>
       </div>
 
       <!-- 右侧聊天区 -->
       <div class="chat-panel">
         <div class="chat-header">
-          <div class="header-left">
+          <div class="header-left"><button class="back-list" @click="mobileThread = false">‹ 好友</button>
             <span v-if="currentUser" class="chat-name">{{ currentUser.displayName }}</span>
             <span v-else class="empty-tip">选择一个好友开始聊天</span>
             <span v-if="currentUser" class="chat-status">
-              <span class="dot online"></span>
+              <span class="dot" :class="currentUser.online ? 'online' : 'offline'"></span>
               {{ currentUser.online ? '在线' : '离线' }}
             </span>
           </div>
-          <div class="header-right">
+          <div v-if="currentUser" class="header-right">
             <el-button size="small" text @click="handleClearChat">清空聊天</el-button>
           </div>
         </div>
 
         <div class="message-area" ref="messageRef">
           <div v-if="!currentUser" class="empty-chat">
-            <div class="empty-icon">🔒</div>
-            <p>选择左侧联系人开始聊天</p>
+            <div class="conversation-art" aria-hidden="true"><i></i><i></i></div>
+            <h2>{{ userList.length ? '选择一位好友' : '从一句你好开始' }}</h2>
+            <p>{{ userList.length ? '点选好友，打开你们的对话。' : '逛逛交友广场，或通过用户名找到认识的人。' }}</p>
+            <div v-if="!userList.length" class="empty-actions"><el-button type="primary" @click="router.push('/plaza')">去交友广场</el-button><el-button @click="router.push('/profile')">查找好友</el-button></div>
 
           </div>
 
@@ -146,6 +148,7 @@ import type { OnlineUser, ChatMessage } from '../types';
 
 const userStore = useUserStore();
 const router = useRouter();
+const mobileThread = ref(false);
 const messageRef = ref<HTMLElement>();
 
 const userList = ref<OnlineUser[]>([]);

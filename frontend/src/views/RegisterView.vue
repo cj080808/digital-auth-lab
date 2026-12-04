@@ -1,17 +1,21 @@
 <template>
   <div class="register-container">
+    <aside class="auth-panel"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>安全聊天</span>
+      <div class="auth-art" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="auth-caption"><h1>创建你的聊天身份</h1><p>注册账号，为这台设备领取个人证书。</p></div>
+    </aside>
     <el-card class="register-card">
-      <h2 class="title">用户注册</h2>
+      <h2 class="title">{{ issued ? '个人证书已签发' : '注册并领取证书' }}</h2>
       <div v-if="issued">
-        <p>账号已创建，个人证书已签发。请从下载列表打开 {{ form.username }}.p12，用刚设置的证书导入密码安装，然后进入聊天。</p>
+        <ol class="onboard-steps"><li>打开下载的 <strong>{{ form.username }}.p12</strong>。</li><li>输入刚设置的证书导入密码，完成安装。</li><li>进入聊天，选择个人证书并使用账号密码登录。</li></ol>
         <a href="/ca_root.pem" download>下载 CA 根证书</a>
-        <p v-if="chatUrl"><a :href="chatUrl">进入聊天登录</a></p>
+        <p v-if="chatUrl"><a class="primary-link" :href="chatUrl">进入聊天登录 →</a></p>
       </div>
       <el-form v-else
         ref="formRef"
         :model="form"
         :rules="rules"
-        label-width="110px"
+        label-position="top"
         @submit.prevent="handleRegister"
       >
         <el-form-item label="用户名" prop="username">

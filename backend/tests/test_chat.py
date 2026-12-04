@@ -70,3 +70,19 @@ def test_websocket_requires_authentication(client):
         with client.websocket_connect("/ws/chat"):
             pass
     assert disconnect.value.code == 4401
+
+
+def test_discover_friend_through_plaza(client):
+    url = "/api/social/posts"
+    assert client.get(url).status_code == 401
+    register_and_login(client, "alice")
+    assert client.post(url, json={"content":"   "}).status_code == 400
+    assert client.post(url, json={"content":"找一起学习 PKI 的同学"}).status_code == 201
+    own = client.get(url).json()["data"]["items"][0]
+    assert own["state"] == "self"
+    register_and_login(client, "bob")
+    post = client.get(url).json()["data"]["items"][0]
+    assert post["author"]["username"] == "alice" and post["state"] == "none"
+    client.post(f"/api/social/request/{post['author']['id']}").raise_for_status()
+    assert client.get(url).json()["data"]["items"][0]["state"] == "sent"
+    assert client.get("/api/users").json()["data"] == []

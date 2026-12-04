@@ -113,7 +113,7 @@ export default defineConfig(({ mode }): UserConfig => {
         '^/api/recovery/(queue|users|review/[0-9]+)(\\?|$)': secureProxy,
         '^/api/cert/(status|download/(client|root))$': secureProxy,
         '^/api/(users(/online)?|messages/private/[0-9]+)(\\?|$)': secureProxy,
-        '^/api/social/(profile|requests|search|request/[0-9]+|respond/[0-9]+)(\\?|$)': secureProxy,
+        '^/api/social/(posts|profile|requests|search|request/[0-9]+|respond/[0-9]+)(\\?|$)': secureProxy,
         '/ws/chat': { ...secureProxy, ws: true },
       },
     } : { host: '127.0.0.1', proxy: {} },

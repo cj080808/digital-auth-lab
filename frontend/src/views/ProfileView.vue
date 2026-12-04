@@ -82,6 +82,7 @@ async function respond(id: number, accept: boolean) {
   await api.post('/api/social/respond/' + id, { accept });
   await refresh();
   if (result.value?.id === id) await search();
+  window.dispatchEvent(new Event('friends-changed'));
   ElMessage.success(accept ? '已成为好友，可以进入聊天' : '已拒绝申请');
 }
 async function save() {

@@ -55,7 +55,7 @@
         <el-input v-if="canIssue" v-model="password" type="password" show-password maxlength="128" autocomplete="new-password" aria-label="证书导入密码" placeholder="设置证书导入密码（至少 8 个字符）" />
         <div class="btn-group">
           <el-button v-if="canIssue" type="primary" size="large" :disabled="password.length < 8" :loading="downloading.client" @click="handleDownloadClient">
-            签发并下载新证书
+            {{ certStatus === 'valid' ? '更换我的证书' : '签发并下载证书' }}
           </el-button>
           <el-button size="large" :loading="downloading.root" @click="handleDownloadRoot">
             下载CA根证书
@@ -102,7 +102,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import NavBar from '../components/NavBar.vue';
 import { useUserStore } from '../stores/user';
 import { enrollment } from '../access';
@@ -120,6 +120,11 @@ const labels: Record<string, string> = { loading: '查询中', valid: '证书有
 const statusLabel = computed(() => labels[certStatus.value] || '状态未知');
 
 const handleDownloadClient = async () => {
+  if (certStatus.value === 'valid') {
+    try {
+      await ElMessageBox.confirm('换证后，使用旧证书的设备会退出聊天。请保存新证书并重新导入。', '更换我的证书', { confirmButtonText: '确认换证', cancelButtonText: '取消' });
+    } catch { return; }
+  }
   downloading.client = true;
   try {
     await downloadClientCert(password.value);

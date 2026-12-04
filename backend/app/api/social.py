@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_
 from sqlalchemy.exc import IntegrityError
@@ -6,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Friendship, User
+from app.models import Friendship, PlazaPost, User
 from app.schemas import success
 
 router = APIRouter(prefix="/api/social")
@@ -43,10 +45,42 @@ def search(username: str, user: User = Depends(get_current_user), db: Session = 
     if peer is None or peer.id == user.id:
         return success(None)
     link = db.get(Friendship, pair(peer.id, user.id))
-    state = "none"
-    if link:
-        state = "friend" if link.accepted else ("sent" if link.requester_id == user.id else "incoming")
-    return success({**summary(peer), "state": state})
+    return success({**summary(peer), "state": relationship_state(link, user.id)})
+
+
+def relationship_state(link, uid):
+    if not link:
+        return "none"
+    if link.accepted:
+        return "friend"
+    return "sent" if link.requester_id == uid else "incoming"
+
+
+class PostText(BaseModel):
+    content: str = Field(min_length=1, max_length=500, pattern=r"\S")
+
+
+@router.post("/posts", status_code=201)
+def publish(body: PostText, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    post = PlazaPost(author_id=user.id, content=body.content.strip())
+    db.add(post)
+    db.commit()
+    return success({"id": post.id})
+
+
+@router.get("/posts")
+def posts(before: int = Query(default=0, ge=0), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(PlazaPost, User, Friendship).join(User, PlazaPost.author_id == User.id).outerjoin(
+        Friendship, or_(and_(Friendship.low_id == user.id, Friendship.high_id == User.id),
+                        and_(Friendship.high_id == user.id, Friendship.low_id == User.id)))
+    if before:
+        rows = rows.filter(PlazaPost.id < before)
+    page = rows.order_by(PlazaPost.id.desc()).limit(21).all()
+    return success({"items": [{"id": post.id, "content": post.content, "author": summary(author),
+                               "createdAt": post.created_at.replace(tzinfo=timezone.utc).isoformat(),
+                               "state": "self" if author.id == user.id else relationship_state(link, user.id)}
+                              for post, author, link in page[:20]], "more": len(page) > 20})
+
 
 
 @router.post("/request/{peer_id}")

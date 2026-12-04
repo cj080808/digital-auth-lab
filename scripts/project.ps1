@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('setup','backend','frontend')][string]$Action,
+    [Parameter(Mandatory=$true)][ValidateSet('setup','backend','frontend','users','start','stop','restart','status')][string]$Action,
     [string]$Address
 )
 $ErrorActionPreference = 'Stop'
@@ -52,6 +52,11 @@ function Install-LocalNode {
     return $localNode
 }
 
+if ($Action -in 'start','stop','restart','status') {
+    . (Join-Path $PSScriptRoot 'services.ps1')
+    exit 0
+}
+
 if ($Action -eq 'setup') {
     if (!(Test-Path $python)) {
         $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
@@ -81,6 +86,10 @@ if ($Action -eq 'setup') {
 
 if (!(Test-Path $python)) { throw 'Run project.cmd setup first.' }
 Set-Location -LiteralPath $apiDir
+if ($Action -eq 'users') {
+    Run $python @('-m','app.list_users')
+    exit 0
+}
 if ($Action -eq 'backend') {
     $listener = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
         Where-Object { $_.Port -eq 8000 -and $_.Address.IPAddressToString -in @('127.0.0.1','0.0.0.0') }

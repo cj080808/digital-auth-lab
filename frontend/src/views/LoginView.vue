@@ -1,12 +1,16 @@
 <template>
   <div class="login-container">
+    <aside class="auth-panel"><span class="brand"><span class="brand-mark" aria-hidden="true"></span>安全聊天</span>
+      <div class="auth-art" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="auth-caption"><h1>登录你的账号</h1><p>{{ enrollment ? '验证账号后可领取或恢复个人证书。' : '选择个人证书，再使用同一账号登录。' }}</p></div>
+    </aside>
     <el-card class="login-card">
       <h2 class="title">{{ enrollment ? '领取证书 · 验证账号' : '安全聊天登录' }}</h2>
       <el-form
         ref="formRef"
         :model="form"
         :rules="rules"
-        label-width="80px"
+        label-position="top"
         @submit.prevent="handleLogin"
       >
         <el-form-item label="用户名" prop="username">
