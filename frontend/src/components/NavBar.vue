@@ -6,6 +6,8 @@
     <div class="nav-right">
       <el-button v-if="!enrollment" type="text" @click="$router.push('/chat')">聊天</el-button>
       <el-button type="text" @click="$router.push('/certificate')">证书管理</el-button>
+      <el-button v-if="!enrollment" text @click="$router.push('/profile')">个人主页</el-button>
+      <el-button v-if="enrollment || userStore.userInfo?.role === 'cert_admin'" text @click="$router.push('/recovery')">{{ enrollment ? '丢证恢复' : '证书管理台' }}</el-button>
       <span class="username">{{ userStore.userInfo?.displayName }}</span>
       <el-button size="small" @click="handleLogout">退出登录</el-button>
     </div>
@@ -52,5 +54,10 @@ const handleLogout = async () => {
 .username {
   color: #606266;
   font-size: 14px;
+}
+@media (max-width: 680px) {
+  .nav-bar { height: auto; min-height: 60px; padding: 10px 12px; flex-wrap: wrap; gap: 6px; }
+  .nav-right { flex-wrap: wrap; gap: 4px; }
+  .nav-right .el-button { margin-left: 0; }
 }
 </style>

@@ -21,7 +21,7 @@ def revoke(db, user):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["revoke", "recover"])
+    parser.add_argument("action", choices=["revoke", "recover", "grant-admin", "remove-admin"])
     parser.add_argument("username")
     parser.add_argument("--output", type=Path, help="New .p12 file for recovery")
     args = parser.parse_args()
@@ -29,7 +29,10 @@ def main():
         user = db.query(User).filter_by(username=args.username.lower()).one_or_none()
         if user is None:
             parser.error("Unknown account")
-        if args.action == "revoke":
+        if args.action in {"grant-admin", "remove-admin"}:
+            user.role = "cert_admin" if args.action == "grant-admin" else "user"
+            db.commit()
+        elif args.action == "revoke":
             revoke(db, user)
             db.commit()
         else:

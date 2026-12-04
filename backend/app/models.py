@@ -54,3 +54,31 @@ class UserCertificate(Base):
     status: Mapped[str] = mapped_column(String(32))
 
     user: Mapped[User] = relationship(back_populates="certificates")
+
+
+class Friendship(Base):
+    __tablename__ = "friendships"
+
+    low_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    high_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    requester_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    accepted: Mapped[bool] = mapped_column(default=False)
+
+
+class Recovery(Base):
+    __tablename__ = "certificate_recoveries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    active_user: Mapped[Optional[int]] = mapped_column(unique=True)
+    original_serial: Mapped[Optional[str]] = mapped_column(String(128))
+    reason: Mapped[str] = mapped_column(String(256))
+    state: Mapped[str] = mapped_column(String(16), default="pending")
+    reviewer: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
+    note: Mapped[Optional[str]] = mapped_column(String(256))
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
+    reviewed_at: Mapped[Optional[datetime]]
+    claimed_at: Mapped[Optional[datetime]]
+    code_hash: Mapped[Optional[str]]
+    issued_serial: Mapped[Optional[str]]
+    bundle: Mapped[Optional[bytes]]

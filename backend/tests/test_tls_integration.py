@@ -118,6 +118,8 @@ def test_pki_chat(tmp_path, monkeypatch):
         alice, sender, alice_id, alice_account = accounts[0]
         _, recipient, bob_id, bob_account = accounts[1]
         assert alice.post("/api/auth/login", json=bob_account).status_code == 403
+        alice.post(f"/api/social/request/{bob_id}").raise_for_status()
+        accounts[1][0].post(f"/api/social/respond/{alice_id}", json={"accept": True}).raise_for_status()
         sender.send(json.dumps({"type": "privateMessage", "requestId": str(uuid.uuid4()),
                                 "payload": {"receiverId": bob_id, "content": "TLS chat test"}}))
         assert json.loads(sender.recv(3))["type"] == "messageAccepted"

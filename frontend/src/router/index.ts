@@ -23,6 +23,16 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/profile',
+    component: () => import('../views/ProfileView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/recovery',
+    component: () => import('../views/RecoveryView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/certificate',
     name: 'Certificate',
     component: () => import('../views/CertificateView.vue'),
@@ -41,7 +51,7 @@ const router = createRouter({
 
 // 全局路由守卫
 router.beforeEach(async (to, _from, next) => {
-  if ((enrollment && to.path === '/chat') || (!enrollment && to.path === '/register')) {
+  if ((enrollment && ['/chat', '/profile'].includes(to.path)) || (!enrollment && to.path === '/register')) {
     next(homePage);
     return;
   }

@@ -9,42 +9,40 @@
 
 [启动、证书管理与验收命令](backend/README.md) · [真实 TLS/WSS 双客户端测试](backend/tests/test_tls_integration.py)
 
+聊天账号首次登录时好友列表为空。进入「个人主页」，输入对方的完整用户名并发送申请。收件人在自己的主页刷新「好友申请」并接受后，两人就能在「聊天」中选择对方并查看既有历史。个人主页也可修改展示昵称。
+
+## 领证、换证与管理员审批
+
+| 场景 | 入口与操作 |
+| --- | --- |
+| 首次领证 | 在 `8444` 注册并下载个人 `.p12` 文件，导入设备后登录聊天。 |
+| 持证换证 | 使用当前有效证书登录 `8443`，进入「证书管理」自助换证。 |
+| 丢证或过期 | 在 `8444` 用账号密码登录「丢证恢复」，提交申请。证书管理员独立核验身份并批准后，将十分钟有效的领取码单独交给本人；用户回到申请页设置导入密码并下载新证书。 |
+
+**设置首位证书管理员**：先为该账号注册并领证，再在服务器的项目根目录运行以下命令，将 `用户名` 替换为实际账号。
+
+```powershell
+cd backend
+.\.venv-run\Scripts\python.exe -m app.manage_certificate grant-admin 用户名
+```
+
+管理员持自己的证书和账号密码登录 `8443`，从「证书管理台」查询用户、审批申请和查看处理记录。提交申请时旧证书仍有效，审批通过后旧证书挂失。申请页打开时每十秒刷新。管理员本人丢证、撤销管理员资格及下载重试见[后端审批说明](backend/README.md#网页证书恢复审批)。
+
 ## Windows 快速启动
 
-以下命令适用于本机已有的 `backend\.venv-run` 和前端依赖。每个窗口都从项目根目录打开。已有服务正在运行时，跳过对应步骤。
-
-**窗口 1 · 启动后端**
+从 GitHub 克隆项目，在项目根目录的 PowerShell 中运行。第一次准备环境，之后日常启动只需后两条命令，分别放在两个窗口。
 
 ```powershell
-cd backend
-$env:COOKIE_SECURE = "false"  # 允许本机 HTTP 开发入口使用登录 Cookie
-.\.venv-run\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\project.cmd setup
+.\project.cmd backend
+.\project.cmd frontend
 ```
 
-**窗口 2 · 启动两个 Wi-Fi 入口**
+- **setup** 创建项目 Python 虚拟环境，安装后端依赖，并按前端锁文件安装依赖。已有环境可重复运行。首次需要联网；没有 Python 时使用 Windows 的 winget 安装，没有可用的 Node/npm 组合时下载项目专用 Node 并核对 SHA-256。
+- **backend** 在本机 8000 端口启动 API。脚本直接调用项目虚拟环境中的 Python，无须手动激活。
+- **frontend** 自动识别 WLAN IPv4，构建前端，在同一个窗口显示并启动 HTTPS 领证入口（8444）和双向 TLS 聊天入口（8443）。若要指定地址，可用 `.\project.cmd frontend 192.168.1.25`，替换为本机网卡地址。没有 WLAN 时默认使用本机回环地址。每个运行窗口按 Ctrl+C 可停止。
 
-```powershell
-cd backend
-$wifiIp = Read-Host "请输入 ipconfig 中 WLAN 无线网卡的 IPv4 地址"
-.\.venv-run\Scripts\python.exe -m app.start_chat $wifiIp
-```
-
-该命令构建前端，为输入的 IP 签发服务器证书，并启动领证和聊天服务。Wi-Fi 地址变化后，用新 IP 重新运行窗口 2 的命令。
-
-**窗口 3 · 启动本机开发页面并显示全部地址**
-
-```powershell
-cd frontend
-npm run dev
-```
-
-| 终端显示 | 地址格式 | 用途 |
-| --- | --- | --- |
-| Local | `http://127.0.0.1:5173/` | 本机开发与领证 |
-| Wi-Fi 注册领证 | `https://<WLAN-IP>:8444/register` | 同一 Wi-Fi 下注册并下载个人证书 |
-| Wi-Fi 持证聊天 | `https://<WLAN-IP>:8443/chat` | 导入个人证书后登录聊天 |
-
-终端会显示实际 IP。“未监听”表示对应地址或端口当前不可达，请核对窗口 2 的输出。首次使用的设备应先通过可信渠道获取公开根证书 `frontend/public/ca_root.pem`，核对窗口 2 打印的 SHA-256 指纹并信任该证书。
+GitHub 交付启动脚本、`backend/requirements.txt` 和 `frontend/package-lock.json`。虚拟环境和 node_modules 由 setup 在每台电脑上重建。新服务器第一次启动前端时创建自己的 CA；客户端需信任该服务器的公开根证书。通过可信渠道获取 `frontend/public/ca_root.pem` 并核对启动器打印的指纹。数据库和 CA 私钥保存在服务器本机。
 
 ## 技术栈约定
 - 前端：`Vue 3 + Vite + TypeScript`

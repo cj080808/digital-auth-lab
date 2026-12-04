@@ -20,6 +20,14 @@ def test_private_history_is_scoped_to_authenticated_participants(client):
     register_and_login(client, "bob")
     bob = client.get("/api/auth/me").json()["data"]["id"]
 
+    assert client.get(f"/api/messages/private/{alice}").status_code == 403
+    assert client.post(f"/api/social/request/{alice}").status_code == 200
+    assert client.post(f"/api/social/respond/{alice}", json={"accept": True}).status_code == 404
+    client.post("/api/auth/login", json={"username": "alice", "password": "Correct123"})
+    assert client.get("/api/social/requests").json()["data"][0]["incoming"]
+    assert client.post(f"/api/social/respond/{bob}", json={"accept": True}).status_code == 200
+    client.post("/api/auth/login", json={"username": "bob", "password": "Correct123"})
+    assert client.get("/api/users").json()["data"][0]["id"] == alice
     with client.websocket_connect("/ws/chat") as socket:
         socket.send_json(
             {
@@ -43,7 +51,12 @@ def test_contacts_after_login(client):
     assert client.get("/api/users").json()["data"] == []
     register_and_login(client, "bob")
     contacts = client.get("/api/users").json()["data"]
-    assert [(user["username"], user["online"]) for user in contacts] == [("alice", False)]
+    assert contacts == []
+    peer = client.get("/api/social/search?username=alice").json()["data"]
+    assert peer["state"] == "none"
+    with client.websocket_connect("/ws/chat") as socket:
+        socket.send_json({"type": "privateMessage", "payload": {"receiverId": peer["id"], "content": "hello"}})
+        assert socket.receive_json()["payload"]["code"] == "FORBIDDEN"
 
 
 def test_private_history_requires_authentication(client):

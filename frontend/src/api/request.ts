@@ -17,6 +17,11 @@ instance.interceptors.response.use(
       return response.data;
     }
     const res = response.data;
+    if (typeof res === 'string' && String(response.headers['content-type']).includes('text/html')) {
+      const message = '接口返回了网页，请重新启动前端以加载最新代理配置。';
+      ElMessage.error(message);
+      return Promise.reject(new Error(message));
+    }
     if (res.success) {
       return res.data;
     } else {
@@ -37,6 +42,8 @@ instance.interceptors.response.use(
       userStore.logout();
       ElMessage.warning('登录已失效，请重新登录');
       router.replace('/login');
+    } else if (error.response?.status === 404 && error.response.data?.detail === 'Not Found' && error.config?.url?.startsWith('/api/social/')) {
+      ElMessage.error('当前后端未加载好友接口，请重新启动后端。');
     } else {
       ElMessage.error(error.response?.data?.error?.message || '网络连接错误');
     }

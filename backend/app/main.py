@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 
 from app.api.auth import router as auth_router
 from app.api.cert import router as cert_router
+from app.api.recovery import router as recovery_router
+from app.api.social import router as social_router
 from app.api.chat import router as chat_router
 from app.database import Base, engine
 from app.websocket.chat import router as websocket_router
@@ -79,5 +81,7 @@ async def unexpected_error_handler(request: Request, exc: Exception):
 
 app.include_router(auth_router)
 app.include_router(chat_router)
+app.include_router(recovery_router)
+app.include_router(social_router)
 app.include_router(cert_router)
 app.include_router(websocket_router)

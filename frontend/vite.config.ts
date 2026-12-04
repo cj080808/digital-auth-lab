@@ -91,7 +91,7 @@ export default defineConfig(({ mode }): UserConfig => {
     plugins: [vue(), wifiUrls],
     server: {
       host: '127.0.0.1', port: 5173, strictPort: true,
-      proxy: { '^/api/(auth|cert)/': { target: backend, changeOrigin: true,
+      proxy: { '^/api/(auth|cert|recovery/(?:mine$|apply$|claim/[0-9]+$))/?': { target: backend, changeOrigin: true,
         configure(proxy) { proxy.on('proxyReq', req => req.removeHeader(certHeader)); },
       } },
     },
@@ -106,11 +106,14 @@ export default defineConfig(({ mode }): UserConfig => {
       },
       proxy: enroll ? {
         '^/api/auth/(register|login|me|logout)$': enrollmentProxy,
+        '^/api/recovery/(mine|apply|claim/[0-9]+)$': enrollmentProxy,
         '^/api/cert/(status|download/(client|root))$': enrollmentProxy,
       } : {
         '^/api/auth/(login|me|logout)$': secureProxy,
+        '^/api/recovery/(queue|users|review/[0-9]+)(\\?|$)': secureProxy,
         '^/api/cert/(status|download/(client|root))$': secureProxy,
         '^/api/(users(/online)?|messages/private/[0-9]+)(\\?|$)': secureProxy,
+        '^/api/social/(profile|requests|search|request/[0-9]+|respond/[0-9]+)(\\?|$)': secureProxy,
         '/ws/chat': { ...secureProxy, ws: true },
       },
     } : { host: '127.0.0.1', proxy: {} },

@@ -5,7 +5,7 @@
       <!-- 左侧用户列表 -->
       <div class="user-panel">
         <div class="panel-title">
-          <span>联系人</span>
+          <span>我的好友</span>
           <span class="count">{{ filteredUserList.length }} 位</span>
         </div>
         
@@ -37,7 +37,7 @@
               </div>
             </div>
           </div>
-          <div v-if="filteredUserList.length === 0" class="no-user">暂无匹配好友</div>
+          <div v-if="filteredUserList.length === 0" class="no-user">{{ searchKey ? '没有匹配的好友' : '还没有好友' }}<br/><el-button link type="primary" @click="router.push('/profile')">添加好友</el-button></div>
         </div>
       </div>
 

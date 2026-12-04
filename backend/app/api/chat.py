@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Message, User
+from app.api.social import friends, related_users
+from app.models import Message, User, Friendship
 from app.schemas import MessagePage, MessageResponse, success
 from app.websocket.connections import connection_manager
 
@@ -18,7 +19,7 @@ def list_users(
     db: Session = Depends(get_db),
 ):
     online_ids = connection_manager.online_user_ids()
-    users = db.query(User).filter(User.id != current_user.id).order_by(User.username).all()
+    users = related_users(db, current_user.id).with_entities(User).filter(Friendship.accepted.is_(True)).order_by(User.username).all()
     return success([user_summary(user, user.id in online_ids) for user in users])
 
 
@@ -34,7 +35,7 @@ def online_users(
     online_ids = connection_manager.online_user_ids() - {current_user.id}
     if not online_ids:
         return success([])
-    users = db.query(User).filter(User.id.in_(online_ids)).order_by(User.username).all()
+    users = related_users(db, current_user.id).with_entities(User).filter(Friendship.accepted.is_(True), User.id.in_(online_ids)).order_by(User.username).all()
     return success([user_summary(user, True) for user in users])
 
 
@@ -49,6 +50,8 @@ def private_messages(
     if db.get(User, user_id) is None:
         raise HTTPException(status_code=404, detail="NOT_FOUND")
 
+    if not friends(db, current_user.id, user_id):
+        raise HTTPException(403, "FORBIDDEN")
     conversation = or_(
         and_(Message.sender_id == current_user.id, Message.receiver_id == user_id),
         and_(Message.sender_id == user_id, Message.receiver_id == current_user.id),

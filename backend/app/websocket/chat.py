@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
 from app.dependencies import certificate_matches
+from app.api.social import friends
 from app.database import get_db
 from app.models import Message, User, UserCertificate, utc_now
 from app.security import COOKIE_NAME, decode_access_token
@@ -103,6 +104,9 @@ async def chat_socket(websocket: WebSocket, db: Session = Depends(get_db)):
                 return
             if receiver is None:
                 await websocket.send_json(error_message(request_id, "NOT_FOUND", "接收用户不存在"))
+                continue
+            if not friends(db, sender.id, receiver.id):
+                await websocket.send_json(error_message(request_id, "FORBIDDEN", "双方成为好友后才能私聊"))
                 continue
             message = Message(
                 sender_id=sender.id,
